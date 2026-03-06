@@ -1,24 +1,43 @@
 # TruthClaw
 
-TruthClaw is a hackathon project for **satellite-backed truth verification**.
-
-It uses a single OpenClaw agent to:
-
-- track a small watchlist of country or infrastructure claims
-- fetch trigger context from `World Monitor` APIs
-- fetch helper context from no-key geocoding, weather, and OSM APIs
-- fetch real Sentinel-2 imagery
-- compare before/after conditions with deterministic EO analysis
-- generate evidence briefs, X drafts, and video briefs
-
-Simple pitch:
-
 **Public promises go in. Satellite-backed proof comes out.**
+
+TruthClaw is an autonomous Earth Intelligence agent that fact-checks sustainability and infrastructure claims using real Sentinel-2 imagery. One OpenClaw agent watches a watchlist, fetches context from World Monitor and no-key APIs, runs deterministic EO analysis, and publishes evidence—without hand-holding.
+
+## One-Liner for Judges
+
+> An agent that watches real-world data streams, navigates to satellite imagery automatically, analyzes with deterministic tools, and delivers actionable intelligence—exactly what the Earth Intelligence Agent challenge asks for.
+
+## Demo Highlights
+
+- **Chad recovery** — Flood waters receding around N'Djamena → Supported (water coverage fell sharply) → [Watch](https://cloud.inference.sh/app/files/u/35wed5ddgmschbsbegg0m0bvh0/01kk2nnk6pszb0zh1hzn6cn130.mp4)
+- **Saudi Arabia** — Visible progress at The Line / NEOM → Weak (~0.28% surface change in monitored AOI) → [Watch](https://cloud.inference.sh/app/files/u/35wed5ddgmschbsbegg0m0bvh0/01kk2nng2dee7x3j1n7sge461n.mp4)
+
+See `docs/demo-run-output.md` for commands, JSON outputs, and mock X posts.
+
+## Track Alignment
+
+- **Watch real-world data streams** → World Monitor API + Nominatim, Open-Meteo, Overpass
+- **Navigate to satellite imagery automatically** → EO tool + Planetary Computer Sentinel-2
+- **Analyze with tools it builds or adapts** → Deterministic NDVI/NDWI/construction modes
+- **Deliver actionable intelligence** → X drafts, video briefs, dashboard updates
+- **Autonomous (no hand-holding)** → Heartbeat-driven loop, agent owns decisions
+- **Learn / discover what works** → Watchlist memory, context-triggered refresh
+
+## How It Works
+
+A single OpenClaw agent:
+
+- tracks a small watchlist of country or infrastructure claims
+- fetches trigger context from `World Monitor` APIs
+- fetches helper context from no-key geocoding, weather, and OSM APIs
+- fetches real Sentinel-2 imagery via Microsoft Planetary Computer
+- compares before/after conditions with deterministic EO analysis
+- generates evidence briefs, X drafts, and video briefs
 
 ## Why This Exists
 
-Public sustainability and infrastructure claims are often hard to verify quickly.
-TruthClaw turns Earth observation data into an agentic workflow that can repeatedly check visible change and publish readable evidence.
+Public sustainability and infrastructure claims are often hard to verify quickly. TruthClaw turns Earth observation data into an agentic workflow that can repeatedly check visible change and publish readable evidence.
 
 ## What The Agent Tracks
 
@@ -28,33 +47,16 @@ MVP watchlist examples:
 - Chad: did flood-related water extent materially change around N'Djamena?
 - Saudi Arabia: is there visible progress at The Line?
 
-The system is intentionally narrow:
+The system is intentionally narrow: one agent, one watchlist, one EO tool, one publish flow.
 
-- one OpenClaw agent
-- one watchlist
-- one EO tool
-- one publish flow
+## Agent Loop (Heartbeat)
 
-## How It Works
-
-1. The heartbeat wakes.
-2. The agent reads watchlist memory.
-3. It shortlists one tracked item that is due or potentially interesting.
-4. It calls the World Monitor context CLI for that tracked item.
-5. It calls the EO tool with:
-   - `mode`
-   - `bbox`
-   - `before/after` windows
-   - `out-dir`
-6. The EO tool returns:
-   - selected images
-   - metrics
-   - quality/confidence
-   - artifact paths
-7. The agent decides what to do next:
-   - update dashboard
-   - draft an X post
-   - generate a video brief
+1. Heartbeat wakes → reads watchlist memory.
+2. Shortlists one tracked item that is due or interesting.
+3. Calls World Monitor context CLI for that item.
+4. Calls EO tool with `mode`, `bbox`, `before/after` windows, `out-dir`.
+5. EO tool returns images, metrics, quality, artifact paths.
+6. Agent decides: update dashboard, draft X post, or generate video brief.
 
 Architecture sketch:
 

@@ -1,5 +1,9 @@
 # TruthClaw Demo Content Pack
 
+**Use this for:** pitch deck narrative, judge walkthrough, and demo flow explanation.
+
+Two end-to-end stories show how the agent interprets EO results and produces publish-ready content—one encouraging (Chad recovery), one critical (Saudi accountability).
+
 ## OpenClaw-Style Simulation
 
 ### 1. Encouraging Story
@@ -87,19 +91,23 @@ Suggested X post:
 Create an uplifting 8-second documentary-style short video with sound.
 
 Scene:
+
 - begin with a dark operations room and a glowing Earth-observation interface
 - cut to a satellite-style top-down view of N'Djamena, Chad
 - show muddy floodwater visibly shrinking and terrain drying out between two time periods
 - end on a calm sunrise over the river basin with a subtle hopeful mood
 
 Audio:
+
 - gentle cinematic percussion and warm ambient synth
 - confident documentary narrator tone
 
 Narration idea:
+
 - "TruthClaw checked the flood zone again. In this monitored area, visible water has receded sharply since November."
 
 Style:
+
 - grounded, satellite-newsroom aesthetic
 - realistic, not cartoony
 - cinematic documentary, broadcast quality, 16:9
@@ -109,19 +117,23 @@ Style:
 Create a sharp, entertaining 8-second accountability-style short video with sound.
 
 Scene:
+
 - open on a flashy futuristic promo aesthetic for a mega-project
 - abruptly cut to a stark satellite-style desert corridor with minimal visible change
 - overlay the feeling of a newsroom fact-check exposing weak progress
 - finish on a dramatic zoom into the monitored AOI with a skeptical tone
 
 Audio:
+
 - tense percussive beat with glitchy newsroom stingers
 - sarcastic but controlled documentary narrator tone
 
 Narration idea:
+
 - "Big promises. Tiny visible change. In this monitored zone, TruthClaw found almost no meaningful surface shift over the year."
 
 Style:
+
 - entertaining, critical, satirical edge
 - not defamatory, but clearly skeptical
 - premium social video, 16:9

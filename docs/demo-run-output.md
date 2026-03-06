@@ -1,6 +1,8 @@
 # TruthClaw Demo Run Output
 
-Use this file when you want to show what a full OpenClaw-style run looks like without rerunning every step live.
+**Use this for:** judge walkthrough, live-demo backup, and pitch-deck evidence.
+
+Shows commands, JSON outputs, artifact paths, and generated videos—without rerunning the full pipeline live.
 
 ## 1. Context Check
 
