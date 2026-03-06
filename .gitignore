@@ -1,0 +1,3 @@
+.vite/
+tmp/
+**/__pycache__/
