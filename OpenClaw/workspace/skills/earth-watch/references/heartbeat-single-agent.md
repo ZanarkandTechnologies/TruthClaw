@@ -5,7 +5,7 @@ Tracked projects:
 {watchlistSummary}
 
 Your tools:
-- local context fetchers (World Monitor, RSS, operator notes)
+- local World Monitor context CLI: `python3 skills/world-monitor-context/scripts/context_cli.py fetch --project-id <id> --country <country> --bbox <bbox> --keyword <kw> --entity <entity>`
 - local EO tool: `python skills/earth-watch/scripts/eo_tool.py compare --mode <mode> --bbox <bbox> --before-start <date> --before-end <date> --after-start <date> --after-end <date> --out-dir <dir>`
 - ShellCorp or OpenClaw status reporting
 - downstream video/X publishing workflows
@@ -32,7 +32,7 @@ Your job:
 4. Choose exactly one highest-value project per heartbeat unless there is urgent breaking context.
 
 5. For the selected project:
-   - fetch context
+   - fetch context with the World Monitor context CLI
    - choose the EO mode already defined in the watchlist memory
    - call the EO tool with direct inputs
    - parse JSON output

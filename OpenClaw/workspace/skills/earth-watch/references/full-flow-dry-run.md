@@ -11,8 +11,20 @@
 
 1. Heartbeat wakes.
 2. Agent reads tracked project metadata from its own watchlist memory and recent context.
-3. Agent decides a scheduled refresh is due.
-4. Agent calls:
+3. Agent calls the World Monitor context CLI:
+
+```bash
+python3 skills/world-monitor-context/scripts/context_cli.py fetch \
+  --project-id brazil-amazon-deforestation-q2 \
+  --country Brazil \
+  --bbox="-60.4,-3.5,-59.8,-2.9" \
+  --keyword amazon \
+  --keyword deforestation \
+  --entity Brazil
+```
+
+4. Agent decides a scheduled or context-triggered refresh is due.
+5. Agent calls:
 
 ```bash
 python skills/earth-watch/scripts/eo_tool.py compare \
@@ -26,12 +38,12 @@ python skills/earth-watch/scripts/eo_tool.py compare \
   --dry-run
 ```
 
-5. EO tool returns structured JSON with:
+6. EO tool returns structured JSON with:
    - selected image metadata
    - metrics
    - quality/confidence
    - artifact paths
-6. Agent drafts:
+7. Agent drafts:
    - evidence verdict
    - dashboard brief
    - X post draft

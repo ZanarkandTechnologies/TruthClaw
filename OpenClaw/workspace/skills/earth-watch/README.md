@@ -6,6 +6,7 @@ Purpose:
 Public API / entrypoints:
 - Skill: `skills/earth-watch/SKILL.md`
 - EO tool: `skills/earth-watch/scripts/eo_tool.py`
+- Context companion: `skills/world-monitor-context/scripts/context_cli.py`
 - Example heartbeat: `skills/earth-watch/references/heartbeat-single-agent.md`
 - Example project wrapper: `skills/earth-watch/examples/brazil-amazon-project.json`
 

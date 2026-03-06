@@ -7,12 +7,13 @@ TruthClaw is the hackathon repo for a single-agent Earth observation product tha
 ## Structure
 
 - Root docs explain the product and demo.
-- `skills/` contains agent-facing skill packages and local tool scripts.
+- `OpenClaw/workspace/` contains the copy-ready OpenClaw workspace, including `skills/`.
 - `ui/` contains the frontend and Convex app.
 
 ## Current Architecture
 
 - One OpenClaw agent owns watchlist memory and orchestration.
+- `World Monitor` is an API-first context layer, not the proof layer.
 - The EO tool is stateless and deterministic-first.
 - UI and publishing are downstream surfaces, not the source of truth.
 
@@ -20,6 +21,7 @@ TruthClaw is the hackathon repo for a single-agent Earth observation product tha
 
 - The EO tool only accepts analysis inputs and writes artifacts.
 - Project/watchlist memory lives outside the EO tool.
+- Context fetching must tolerate partial upstream auth restrictions and report them cleanly.
 - Visible-change conclusions must stay evidence-bounded.
 
 ## Validation

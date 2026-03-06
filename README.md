@@ -5,6 +5,8 @@ TruthClaw is a hackathon project for **satellite-backed truth verification**.
 It uses a single OpenClaw agent to:
 
 - track a small watchlist of country or infrastructure claims
+- fetch trigger context from `World Monitor` APIs
+- fetch helper context from no-key geocoding, weather, and OSM APIs
 - fetch real Sentinel-2 imagery
 - compare before/after conditions with deterministic EO analysis
 - generate evidence briefs, X drafts, and video briefs
@@ -37,18 +39,19 @@ The system is intentionally narrow:
 
 1. The heartbeat wakes.
 2. The agent reads watchlist memory.
-3. It chooses one tracked item worth checking now.
-4. It calls the EO tool with:
+3. It shortlists one tracked item that is due or potentially interesting.
+4. It calls the World Monitor context CLI for that tracked item.
+5. It calls the EO tool with:
    - `mode`
    - `bbox`
    - `before/after` windows
    - `out-dir`
-5. The EO tool returns:
+6. The EO tool returns:
    - selected images
    - metrics
    - quality/confidence
    - artifact paths
-6. The agent decides what to do next:
+7. The agent decides what to do next:
    - update dashboard
    - draft an X post
    - generate a video brief
@@ -61,15 +64,34 @@ Architecture sketch:
 
 - `README.md`: product overview and pitch context
 - `docs/prd.md`: product requirements and demo flow
-- `skills/earth-watch/`: OpenClaw skill package + EO tool + examples
+- `OpenClaw/`: repo-owned OpenClaw bundle
+- `OpenClaw/workspace/`: copy-ready workspace files for one agent
+- `OpenClaw/workspace/skills/earth-watch/`: EO skill package + examples
+- `OpenClaw/workspace/skills/world-monitor-context/`: API-first context skill for `World Monitor`
+- `OpenClaw/workspace/skills/nominatim-geocoder/`: no-key geocoding helper
+- `OpenClaw/workspace/skills/open-meteo-context/`: no-key weather helper
+- `OpenClaw/workspace/skills/overpass-osm-context/`: no-key OSM structure helper
 - `ui/`: frontend and Convex app
+
+## OpenClaw Templates
+
+The repo-owned workspace templates now live under:
+
+- `OpenClaw/workspace/HEARTBEAT.md`
+- `OpenClaw/workspace/AGENTS.md`
+- `OpenClaw/workspace/TOOLS.md`
+- `OpenClaw/workspace/watchlist.md`
+
+These files are meant to be copied into `~/.openclaw/workspace-<agentId>/`.
+
+The live runtime still belongs in `~/.openclaw`.
 
 ## Earth Watch Skill
 
 The first working skill package lives at:
 
-- `skills/earth-watch/SKILL.md`
-- `skills/earth-watch/scripts/eo_tool.py`
+- `OpenClaw/workspace/skills/earth-watch/SKILL.md`
+- `OpenClaw/workspace/skills/earth-watch/scripts/eo_tool.py`
 
 Important design choice:
 
@@ -77,7 +99,93 @@ Important design choice:
 - the agent owns memory and orchestration
 - the tool only computes evidence and writes artifacts
 
+Planetary Computer currently lives inside the EO tool because the EO proof step needs to:
+
+- search imagery candidates
+- assess quality and cloud usability
+- load the right Sentinel-2 bands
+- compute indices like NDVI or NDWI
+- write the before/after artifact set in one deterministic run
+
+That is still an external dependency, but it is intentionally wrapped inside the EO proof tool so the OpenClaw agent does not have to orchestrate low-level raster steps itself.
+
+If needed later, the imagery search step can be split into a separate skill, but the current wrapper keeps the proof pipeline simpler and more reliable for the hackathon.
+
+## World Monitor Context Skill
+
+TruthClaw now uses an API-first context layer instead of scraping the dashboard UI.
+
+The context CLI lives at:
+
+- `OpenClaw/workspace/skills/world-monitor-context/SKILL.md`
+- `OpenClaw/workspace/skills/world-monitor-context/scripts/context_cli.py`
+
+Its job is to call selected `api.worldmonitor.app` endpoints, normalize recent signals, and tell the heartbeat whether a story looks timely enough for an EO refresh.
+
+Important design choice:
+
+- `World Monitor` provides trigger and narrative context
+- the EO tool provides visible-change proof
+- auth-restricted upstream feeds are reported as partial context instead of breaking the run
+
+## Direct Helper Skills
+
+TruthClaw now also includes three direct no-key helper skills so the agent does not need `World Monitor` to cover everything:
+
+- `OpenClaw/workspace/skills/nominatim-geocoder/`
+- `OpenClaw/workspace/skills/open-meteo-context/`
+- `OpenClaw/workspace/skills/overpass-osm-context/`
+
+These are useful when the agent needs:
+
+- place name -> coordinates
+- weather context around a flood, fire, or drought story
+- roads, buildings, or land-use context around the AOI
+
 ## Quickstart
+
+### Equip one OpenClaw agent
+
+1. Copy `OpenClaw/workspace/*` into the target `~/.openclaw/workspace-<agentId>/`.
+2. Start the agent with the provided `HEARTBEAT.md` and `watchlist.md`.
+
+After that copy, the commands below run from inside the active OpenClaw workspace, so the skill paths are intentionally written as `skills/...`.
+
+### Fetch context
+
+```bash
+python3 skills/world-monitor-context/scripts/context_cli.py fetch \
+  --project-id saudi-line-progress \
+  --country "Saudi Arabia" \
+  --bbox "36.96,28.05,37.08,28.16" \
+  --keyword "The Line" \
+  --keyword NEOM \
+  --entity "Saudi Arabia"
+```
+
+### Geocode a place
+
+```bash
+python3 skills/nominatim-geocoder/scripts/geocode_cli.py search \
+  --query "The Line, Saudi Arabia"
+```
+
+### Fetch weather context
+
+```bash
+python3 skills/open-meteo-context/scripts/weather_cli.py history \
+  --lat 12.05 \
+  --lon 15.05 \
+  --start-date 2024-10-15 \
+  --end-date 2024-11-15
+```
+
+### Fetch OSM structure context
+
+```bash
+python3 skills/overpass-osm-context/scripts/osm_context_cli.py summarize \
+  --bbox "36.96,28.05,37.08,28.16"
+```
 
 ### EO tool dry run
 
@@ -128,11 +236,12 @@ Validated live modes:
 
 - Agent/watchlist memory lives outside the EO tool
 - EO artifacts live under the caller-supplied `out-dir`
+- `World Monitor` context is fetched through the local context CLI, not by scraping the UI
+- direct helper skills fill the gaps where `World Monitor` does not expose the right public endpoint
 - Publish decisions are made by the OpenClaw agent, not the EO script
 
 ## Next Steps
 
-- wire the single-agent heartbeat to a real watchlist memory file
-- add an X publishing skill
-- add a video-generation handoff using the EO artifacts
-- later add `World Monitor` as a trigger/context source rather than a proof source
+- add a stronger X publishing skill
+- add a more automated video-generation handoff using the EO artifacts
+- expand the context CLI only after a new upstream endpoint materially improves the trigger decision

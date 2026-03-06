@@ -12,6 +12,7 @@ The first hackathon slice focuses on:
 
 - a single OpenClaw agent
 - a small watchlist of tracked claims
+- an API-first World Monitor context fetcher
 - a stateless EO tool that fetches and compares Sentinel-2 imagery
 - publish-ready outputs for dashboard, X, and video workflows
 
@@ -37,6 +38,8 @@ Most claim verification is either manual, too slow, or too vague to be trusted.
 TruthClaw combines:
 
 - OpenClaw heartbeat-driven orchestration
+- an API-first World Monitor context layer
+- direct no-key helper skills for geocoding, weather, and OSM context
 - a deterministic Earth observation tool
 - lightweight watchlist memory
 - publish-ready reporting outputs
@@ -49,7 +52,7 @@ The EO tool only decides **how** to compute evidence from imagery.
 ```mermaid
 flowchart LR
     Watchlist[WatchlistMemory]
-    Context[ContextFeeds]
+    Context[WorldMonitorContextCLI]
     Agent[OpenClawAgent]
     EO[EarthObservationTool]
     Artifacts[ImageArtifactsAndMetrics]
@@ -68,6 +71,8 @@ flowchart LR
 ## Core Behaviors
 
 - One agent reads a watchlist of tracked claims.
+- The agent fetches recent context from selected `api.worldmonitor.app` endpoints.
+- The agent can optionally call direct helper skills when it needs geocoding, weather, or OSM structure context.
 - The agent decides whether a tracked item needs refresh.
 - The agent calls the EO tool with minimum analysis inputs:
   - `mode`
@@ -103,9 +108,11 @@ This keeps the architecture simple:
 **Question:** Did visible deforestation fall in the monitored Amazon AOI?
 
 Mode:
+
 - `vegetation_change`
 
 Key evidence:
+
 - RGB before/after
 - NDVI delta
 
@@ -114,9 +121,11 @@ Key evidence:
 **Question:** Did flood-related water extent materially change around N'Djamena?
 
 Mode:
+
 - `water_change`
 
 Key evidence:
+
 - RGB before/after
 - NDWI delta
 
@@ -125,11 +134,25 @@ Key evidence:
 **Question:** Is there visible progress at The Line?
 
 Mode:
+
 - `construction_change`
 
 Key evidence:
+
 - RGB before/after
 - heuristic visible-delta map
+
+## OpenClaw Packaging
+
+Repo-owned OpenClaw templates now live under:
+
+- `OpenClaw/workspace/HEARTBEAT.md`
+- `OpenClaw/workspace/AGENTS.md`
+- `OpenClaw/workspace/TOOLS.md`
+- `OpenClaw/workspace/watchlist.md`
+
+These are copy-ready templates for `~/.openclaw/workspace-<agentId>/`.
+The active runtime is still outside the repo.
 
 ## Inputs
 
@@ -140,10 +163,32 @@ The watchlist should store:
 - claim title
 - country
 - SDG tag
+- optional `place_query` for geocoding
 - AOI bbox
 - before/after windows
 - output folder
 - last known status
+- optional context keywords
+- optional entity for narrative context lookups
+
+### World Monitor context inputs
+
+The context CLI accepts direct watchlist fields:
+
+- `projectId`
+- `country`
+- `bbox`
+- repeated `keyword`
+- optional `entity`
+- optional tags
+
+### Direct helper skill inputs
+
+Additional no-key helper skills accept:
+
+- Nominatim: place query or lat/lon
+- Open-Meteo: lat/lon and optional date window
+- Overpass: bbox
 
 ### EO tool inputs
 
@@ -156,6 +201,8 @@ The EO tool requires only:
 - `after-start`
 - `after-end`
 - `out-dir`
+
+Even though the EO tool is stateless, it currently wraps Planetary Computer access internally so one deterministic call can search Sentinel-2 imagery, choose usable scenes, load bands, compute metrics, and write artifact files without pushing low-level raster orchestration into the heartbeat.
 
 ## Outputs
 
@@ -171,6 +218,7 @@ The EO tool requires only:
 
 ### Agent outputs
 
+- World Monitor context JSON
 - dashboard brief
 - X draft
 - video brief
@@ -182,6 +230,8 @@ In scope now:
 
 - one single OpenClaw agent
 - seeded watchlist memory
+- API-first World Monitor context fetching
+- no-key helper skills for geocoding, weather, and OSM structure
 - deterministic Sentinel-2 comparison workflow
 - dashboard/X/video handoff outputs
 
@@ -194,7 +244,7 @@ Out of scope now:
 
 ## Role Of World Monitor
 
-World Monitor is optional in MVP.
+World Monitor is part of MVP as a context layer.
 
 Use it later as:
 
@@ -203,10 +253,12 @@ Use it later as:
 - supporting narrative source
 
 Do not use it as the proof layer.
+Do not scrape the dashboard UI when the API can provide the same context.
 
 ## Success Metrics
 
 - The EO tool generates real before/after imagery and report figures.
+- The context CLI returns machine-readable JSON even when some upstream feeds are auth-restricted.
 - The single-agent heartbeat can read one watchlist item and run the tool.
 - The agent can draft a concise evidence brief from structured EO outputs.
 - At least one demo story is end-to-end believable and visually strong.
@@ -216,11 +268,13 @@ Do not use it as the proof layer.
 - AOIs that are too large can make live runs slow.
 - Construction mode is less precise than vegetation/water modes.
 - Cloud quality can block otherwise good-looking runs.
+- Some World Monitor endpoints are auth-restricted from a generic external client and may return partial coverage.
+- Public helper APIs can rate limit or throttle if queried too aggressively.
 - Overclaiming policy conclusions from visible-change evidence would reduce trust.
 
 ## Recommended Next Slice
 
-1. Add a watchlist memory file for the single agent.
-2. Wire the heartbeat to read one item and call the EO tool.
-3. Add an X publishing stub.
+1. Copy the repo-owned OpenClaw templates into one live agent workspace.
+2. Wire the heartbeat to read one item and call the context CLI before EO.
+3. Add a stronger X publishing stub.
 4. Add a video-generation handoff using existing artifact paths.
