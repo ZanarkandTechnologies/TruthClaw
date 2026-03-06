@@ -1,0 +1,31 @@
+{
+  "projectId": "brazil-amazon-deforestation-q2",
+  "country": "Brazil",
+  "sdg": "SDG13",
+  "title": "Did Amazon deforestation actually fall?",
+  "claimText": "Brazilian forest-protection efforts are reducing deforestation in monitored Amazon regions.",
+  "claimSourceUrl": "https://unfccc.int/NDCREG",
+  "analysisMode": "vegetation_change",
+  "aoi": {
+    "type": "bbox",
+    "bbox": [-60.4, -3.5, -59.8, -2.9],
+    "label": "Sample monitored AOI in the Brazilian Amazon"
+  },
+  "beforeWindow": {
+    "start": "2025-01-01",
+    "end": "2025-03-31"
+  },
+  "afterWindow": {
+    "start": "2025-04-01",
+    "end": "2025-06-30"
+  },
+  "publishChannels": [
+    "dashboard",
+    "x",
+    "video"
+  ],
+  "notes": [
+    "This is a seeded MVP project for a deterministic dry run.",
+    "In production, AOI and windows should come from a tracked project registry."
+  ]
+}
