@@ -14,6 +14,7 @@
  *
  * MEMORY REFERENCES:
  * - MEM-0141
+ * - MEM-0146
  */
 
 import { useEffect, useId, useRef, type ReactElement } from "react";
@@ -31,6 +32,10 @@ function formatWindowLabel(start: string, end: string): string {
 
 function getStatusLabel(status: WatchEvent["status"]): string {
   return status.replace("_", " ");
+}
+
+function getVerdictLabel(verdict: NonNullable<WatchEvent["truthclawVerdict"]>["verdict"]): string {
+  return verdict.replace("_", " ");
 }
 
 export function EventEvidenceModal({
@@ -109,7 +114,7 @@ export function EventEvidenceModal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className="relative z-10 flex max-h-[80vh] w-full max-w-[60rem] flex-col overflow-hidden rounded-[0.25rem] border border-[rgba(132,151,185,0.18)] bg-[rgba(3,8,18,0.96)] shadow-[0_18px_64px_rgba(0,0,0,0.42)]"
+        className="relative z-10 flex max-h-[88vh] w-full max-w-[76rem] flex-col overflow-hidden rounded-[0.25rem] border border-[rgba(132,151,185,0.18)] bg-[rgba(3,8,18,0.96)] shadow-[0_18px_64px_rgba(0,0,0,0.42)]"
       >
         <header className="flex items-start justify-between gap-4 border-b border-[rgba(255,255,255,0.07)] px-4 py-3.5">
           <div className="space-y-2.5">
@@ -123,6 +128,13 @@ export function EventEvidenceModal({
               <span className="rounded-[0.25rem] border border-[rgba(132,151,185,0.16)] bg-[rgba(4,10,21,0.92)] px-2.5 py-1 text-[0.62rem] font-medium uppercase tracking-[0.18em] text-[rgba(217,225,241,0.84)]">
                 {getStatusLabel(event.status)}
               </span>
+              {event.truthclawVerdict ? (
+                <span
+                  className={`truthclaw-verdict-pill truthclaw-verdict-pill-${event.truthclawVerdict.verdict}`}
+                >
+                  {getVerdictLabel(event.truthclawVerdict.verdict)}
+                </span>
+              ) : null}
             </div>
             <div>
               <p className="text-[0.7rem] uppercase tracking-[0.3em] text-[rgba(141,159,186,0.78)]">
@@ -151,79 +163,280 @@ export function EventEvidenceModal({
           </button>
         </header>
 
-        <div className="grid gap-0 overflow-y-auto lg:grid-cols-[0.98fr_1.02fr]">
-          <section className="space-y-4 border-b border-[rgba(255,255,255,0.07)] px-4 py-4 lg:border-b-0 lg:border-r lg:border-[rgba(255,255,255,0.07)]">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div className="rounded-[0.35rem] border border-[rgba(132,151,185,0.14)] bg-[rgba(4,10,21,0.88)] p-3">
-                <p className="text-[0.65rem] uppercase tracking-[0.22em] text-[rgba(141,159,186,0.78)]">AOI</p>
-                <p className="mt-2 text-sm font-medium text-white">{event.aoi.label}</p>
-              </div>
-              <div className="rounded-[0.35rem] border border-[rgba(132,151,185,0.14)] bg-[rgba(4,10,21,0.88)] p-3">
-                <p className="text-[0.65rem] uppercase tracking-[0.22em] text-[rgba(141,159,186,0.78)]">Mode</p>
-                <p className="mt-2 text-sm font-medium text-white">{event.analysisMode}</p>
-              </div>
-              <div className="rounded-[0.35rem] border border-[rgba(132,151,185,0.14)] bg-[rgba(4,10,21,0.88)] p-3">
-                <p className="text-[0.65rem] uppercase tracking-[0.22em] text-[rgba(141,159,186,0.78)]">
-                  Confidence
+        <div className="overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">
+          <section className="truthclaw-dossier-grid">
+            <div className="truthclaw-dossier-hero">
+              <div className="truthclaw-dossier-section">
+                <p className="truthclaw-kicker">Pledge under review</p>
+                <h3 className="mt-2 font-display text-2xl text-white">
+                  {event.pledge?.title ?? event.title}
+                </h3>
+                <p className="mt-3 text-sm leading-6 text-[rgba(217,225,241,0.84)]">
+                  {event.pledge?.summary ?? event.claimText}
                 </p>
-                <p className="mt-2 text-sm font-medium capitalize text-white">{event.confidence}</p>
+                {event.heroNarrative?.length ? (
+                  <div className="mt-4 space-y-3">
+                    {event.heroNarrative.map((paragraph, index) => (
+                      <p
+                        key={`${event.projectId}-hero-${index}`}
+                        className="text-sm leading-6 text-[rgba(150,163,188,0.82)]"
+                      >
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-              <div className="rounded-[0.35rem] border border-[rgba(132,151,185,0.14)] bg-[rgba(4,10,21,0.88)] p-3">
-                <p className="text-[0.65rem] uppercase tracking-[0.22em] text-[rgba(141,159,186,0.78)]">Publish</p>
-                <p className="mt-2 text-sm font-medium text-white">{event.publishChannels.join(" • ")}</p>
+
+              <div className="truthclaw-dossier-side">
+                {event.truthclawVerdict ? (
+                  <section className="truthclaw-dossier-card">
+                    <p className="truthclaw-kicker">TruthClaw verdict</p>
+                    <h4 className="mt-2 font-display text-xl text-white">
+                      {event.truthclawVerdict.title}
+                    </h4>
+                    <p className="mt-3 text-sm leading-6 text-[rgba(217,225,241,0.84)]">
+                      {event.truthclawVerdict.summary}
+                    </p>
+                    <p className="mt-3 text-sm leading-6 text-[rgba(150,163,188,0.82)]">
+                      {event.truthclawVerdict.rationale}
+                    </p>
+                    {event.truthclawVerdict.confidenceNote ? (
+                      <p className="mt-3 text-xs uppercase tracking-[0.18em] text-[rgba(141,159,186,0.78)]">
+                        {event.truthclawVerdict.confidenceNote}
+                      </p>
+                    ) : null}
+                  </section>
+                ) : null}
+
+                <section className="truthclaw-dossier-card">
+                  <p className="truthclaw-kicker">Investigation settings</p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <div className="truthclaw-info-card">
+                      <span className="truthclaw-info-label">AOI</span>
+                      <span className="truthclaw-info-value">{event.aoi.label}</span>
+                    </div>
+                    <div className="truthclaw-info-card">
+                      <span className="truthclaw-info-label">Mode</span>
+                      <span className="truthclaw-info-value">{event.analysisMode}</span>
+                    </div>
+                    <div className="truthclaw-info-card">
+                      <span className="truthclaw-info-label">Baseline</span>
+                      <span className="truthclaw-info-value">
+                        {formatWindowLabel(event.beforeWindow.start, event.beforeWindow.end)}
+                      </span>
+                    </div>
+                    <div className="truthclaw-info-card">
+                      <span className="truthclaw-info-label">Current check</span>
+                      <span className="truthclaw-info-value">
+                        {formatWindowLabel(event.afterWindow.start, event.afterWindow.end)}
+                      </span>
+                    </div>
+                  </div>
+                </section>
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="rounded-[0.35rem] border border-[rgba(255,255,255,0.07)] bg-[rgba(2,7,19,0.94)] p-4">
-                <p className="text-[0.65rem] uppercase tracking-[0.22em] text-[rgba(138,154,185,0.78)]">
-                  Baseline window
+            <section className="truthclaw-claim-band">
+              <article className="truthclaw-dossier-card">
+                <p className="truthclaw-kicker">Official claim</p>
+                <h4 className="mt-2 text-lg font-semibold text-white">What was promised</h4>
+                <p className="mt-3 text-sm leading-6 text-[rgba(217,225,241,0.84)]">
+                  {event.officialClaim ?? event.claimText}
                 </p>
-                <p className="mt-2 text-sm font-medium text-white">
-                  {formatWindowLabel(event.beforeWindow.start, event.beforeWindow.end)}
-                </p>
-              </div>
-              <div className="rounded-[0.35rem] border border-[rgba(255,255,255,0.07)] bg-[rgba(2,7,19,0.94)] p-4">
-                <p className="text-[0.65rem] uppercase tracking-[0.22em] text-[rgba(138,154,185,0.78)]">
-                  Current check
-                </p>
-                <p className="mt-2 text-sm font-medium text-white">
-                  {formatWindowLabel(event.afterWindow.start, event.afterWindow.end)}
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-3">
-              <div className="flex items-end justify-between gap-4">
-                <div>
-                  <p className="text-[0.65rem] uppercase tracking-[0.24em] text-[rgba(141,159,186,0.78)]">
-                    AI observations
-                  </p>
-                  <h3 className="mt-2 font-display text-xl text-white">Grouped analyst notes</h3>
-                </div>
                 {event.claimSourceUrl ? (
                   <a
                     href={event.claimSourceUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs font-medium text-[rgba(217,225,241,0.84)] underline decoration-white/18 underline-offset-4 hover:text-white"
+                    className="mt-4 inline-flex text-xs font-medium text-[rgba(217,225,241,0.84)] underline decoration-white/18 underline-offset-4 hover:text-white"
                   >
                     View source claim
                   </a>
                 ) : null}
+              </article>
+
+              <article className="truthclaw-dossier-card">
+                <p className="truthclaw-kicker">TruthClaw read</p>
+                <h4 className="mt-2 text-lg font-semibold text-white">What the imagery supports</h4>
+                <p className="mt-3 text-sm leading-6 text-[rgba(217,225,241,0.84)]">
+                  {event.truthclawVerdict?.summary ??
+                    "TruthClaw is still collecting enough evidence to score this claim cleanly."}
+                </p>
+                {event.truthclawVerdict?.limitations?.length ? (
+                  <ul className="mt-4 space-y-2">
+                    {event.truthclawVerdict.limitations.map((limitation, index) => (
+                      <li
+                        key={`${event.projectId}-limitation-${index}`}
+                        className="rounded-[0.3rem] border border-[rgba(132,151,185,0.12)] bg-[rgba(5,12,23,0.96)] px-3 py-2.5 text-sm leading-6 text-[rgba(150,163,188,0.82)]"
+                      >
+                        {limitation}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </article>
+            </section>
+
+            {event.keyMetrics?.length ? (
+              <section className="truthclaw-dossier-section">
+                <div className="flex items-end justify-between gap-4">
+                  <div>
+                    <p className="truthclaw-kicker">Signal summary</p>
+                    <h3 className="mt-2 font-display text-xl text-white">Fast metrics for judges</h3>
+                  </div>
+                </div>
+                <div className="mt-4 grid gap-3 md:grid-cols-3">
+                  {event.keyMetrics.map((metric) => (
+                    <article
+                      key={metric.id}
+                      className={`truthclaw-metric-card truthclaw-metric-card-${metric.tone}`}
+                    >
+                      <span className="truthclaw-info-label">{metric.label}</span>
+                      <strong className="truthclaw-metric-value">{metric.value}</strong>
+                      {metric.detail ? (
+                        <p className="text-sm leading-6 text-[rgba(150,163,188,0.82)]">{metric.detail}</p>
+                      ) : null}
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+
+            <section className="truthclaw-dossier-section">
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <p className="truthclaw-kicker">Chronological image timeline</p>
+                  <h3 className="mt-2 font-display text-xl text-white">Orbital evidence progression</h3>
+                </div>
+              </div>
+              <div className="mt-4 space-y-5">
+                {event.imageComparisons?.length ? (
+                  event.imageComparisons.map((comparison) => (
+                    <article key={comparison.id} className="truthclaw-comparison-card">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <p className="truthclaw-kicker">{comparison.label}</p>
+                          <h4 className="mt-2 text-lg font-semibold text-white">
+                            {comparison.beforeDate} {"->"} {comparison.afterDate}
+                          </h4>
+                        </div>
+                        {comparison.metricLabel && comparison.metricValue ? (
+                          <div className="truthclaw-comparison-metric">
+                            <span className="truthclaw-info-label">{comparison.metricLabel}</span>
+                            <strong className="truthclaw-metric-value">{comparison.metricValue}</strong>
+                          </div>
+                        ) : null}
+                      </div>
+                      <div className="mt-4 grid gap-3 lg:grid-cols-2">
+                        <figure className="truthclaw-image-frame">
+                          <img
+                            src={comparison.beforeImage}
+                            alt={`${event.country} before view for ${comparison.beforeDate}`}
+                            className="truthclaw-comparison-image"
+                            loading="lazy"
+                          />
+                          <figcaption className="truthclaw-image-caption">
+                            Before: {comparison.beforeDate}
+                          </figcaption>
+                        </figure>
+                        <figure className="truthclaw-image-frame">
+                          <img
+                            src={comparison.afterImage}
+                            alt={`${event.country} after view for ${comparison.afterDate}`}
+                            className="truthclaw-comparison-image"
+                            loading="lazy"
+                          />
+                          <figcaption className="truthclaw-image-caption">
+                            After: {comparison.afterDate}
+                          </figcaption>
+                        </figure>
+                      </div>
+                      <p className="mt-4 text-sm leading-6 text-[rgba(217,225,241,0.84)]">
+                        {comparison.caption}
+                      </p>
+                      <p className="mt-2 text-sm leading-6 text-[rgba(150,163,188,0.82)]">
+                        {comparison.finding}
+                      </p>
+                    </article>
+                  ))
+                ) : (
+                  <div className="rounded-[0.35rem] border border-dashed border-[rgba(132,151,185,0.18)] bg-[rgba(4,10,21,0.88)] p-4 text-sm text-[rgba(217,225,241,0.84)]">
+                    No before/after image timeline is attached to this event yet.
+                  </div>
+                )}
+              </div>
+            </section>
+
+            <section className="truthclaw-dossier-columns">
+              <div className="truthclaw-dossier-section">
+                <p className="truthclaw-kicker">Fact-check cards</p>
+                <h3 className="mt-2 font-display text-xl text-white">Claim vs evidence</h3>
+                <div className="mt-4 grid gap-3">
+                  {event.factCheckCards?.length ? (
+                    event.factCheckCards.map((card) => (
+                      <article key={card.id} className="truthclaw-dossier-card">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`truthclaw-verdict-pill truthclaw-verdict-pill-${card.verdict}`}
+                          >
+                            {getVerdictLabel(card.verdict)}
+                          </span>
+                          <h4 className="text-base font-semibold text-white">{card.title}</h4>
+                        </div>
+                        <p className="mt-3 text-sm leading-6 text-[rgba(217,225,241,0.84)]">
+                          {card.claim}
+                        </p>
+                        <p className="mt-3 text-sm leading-6 text-[rgba(150,163,188,0.82)]">
+                          {card.evidenceSummary}
+                        </p>
+                        {card.implication ? (
+                          <p className="mt-3 text-xs uppercase tracking-[0.18em] text-[rgba(141,159,186,0.78)]">
+                            {card.implication}
+                          </p>
+                        ) : null}
+                      </article>
+                    ))
+                  ) : (
+                    <div className="rounded-[0.35rem] border border-dashed border-[rgba(132,151,185,0.18)] bg-[rgba(4,10,21,0.88)] p-4 text-sm text-[rgba(217,225,241,0.84)]">
+                      Fact-check cards will appear here once TruthClaw has a scored claim.
+                    </div>
+                  )}
+                </div>
               </div>
 
-              <div className="grid gap-3">
-                {event.observations.length > 0 ? (
-                  event.observations.map((group) => (
-                    <section
-                      key={group.id}
-                      className="rounded-[0.35rem] border border-[rgba(132,151,185,0.14)] bg-[rgba(4,10,21,0.88)] p-4"
-                    >
-                      <div className="space-y-1.5">
-                        <h4 className="text-base font-semibold text-white">{group.title}</h4>
-                        <p className="text-sm leading-6 text-[rgba(150,163,188,0.82)]">{group.summary}</p>
+              <div className="truthclaw-dossier-section">
+                <p className="truthclaw-kicker">Chron updates</p>
+                <h3 className="mt-2 font-display text-xl text-white">Investigation log</h3>
+                <div className="mt-4 space-y-3">
+                  {(event.timelineMoments ?? event.updates).map((update) => (
+                    <article key={update.id} className="truthclaw-timeline-card">
+                      <div className="flex items-center justify-between gap-4">
+                        <h4 className="text-sm font-semibold text-white">{update.title}</h4>
+                        <span className="text-[0.65rem] uppercase tracking-[0.18em] text-[rgba(141,159,186,0.78)]">
+                          {update.ts}
+                        </span>
                       </div>
+                      <p className="mt-2 text-sm leading-6 text-[rgba(150,163,188,0.82)]">
+                        {update.detail}
+                      </p>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            <section className="truthclaw-dossier-columns">
+              <div className="truthclaw-dossier-section">
+                <p className="truthclaw-kicker">Analyst notes</p>
+                <h3 className="mt-2 font-display text-xl text-white">What to say out loud</h3>
+                <div className="mt-4 grid gap-3">
+                  {event.observations.map((group) => (
+                    <article key={group.id} className="truthclaw-dossier-card">
+                      <h4 className="text-base font-semibold text-white">{group.title}</h4>
+                      <p className="mt-2 text-sm leading-6 text-[rgba(150,163,188,0.82)]">
+                        {group.summary}
+                      </p>
                       <ul className="mt-3 space-y-2">
                         {group.items.map((item) => (
                           <li
@@ -234,100 +447,53 @@ export function EventEvidenceModal({
                           </li>
                         ))}
                       </ul>
-                    </section>
-                  ))
-                ) : (
-                  <div className="rounded-[0.35rem] border border-dashed border-[rgba(132,151,185,0.18)] bg-[rgba(4,10,21,0.88)] p-4 text-sm text-[rgba(217,225,241,0.84)]">
-                    No grouped observations are attached to this event yet.
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-
-          <section className="space-y-4 px-4 py-4">
-            <div className="space-y-3">
-              <div>
-                <p className="text-[0.65rem] uppercase tracking-[0.24em] text-[rgba(141,159,186,0.78)]">
-                  Evidence stack
-                </p>
-                <h3 className="mt-2 font-display text-xl text-white">Locked proof package</h3>
+                    </article>
+                  ))}
+                </div>
               </div>
 
-              <div className="grid gap-3">
-                {event.evidence.length > 0 ? (
-                  event.evidence.map((item) => (
-                    <section
-                      key={item.id}
-                      className="rounded-[0.35rem] border border-[rgba(132,151,185,0.14)] bg-[rgba(4,10,21,0.88)] p-4"
+              <div className="truthclaw-dossier-section">
+                <p className="truthclaw-kicker">Sources and outputs</p>
+                <h3 className="mt-2 font-display text-xl text-white">Support links</h3>
+                <div className="mt-4 space-y-3">
+                  {event.sources?.map((source) => (
+                    <a
+                      key={source.id}
+                      href={source.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="truthclaw-source-card"
                     >
+                      <span className="truthclaw-info-label">{source.kind}</span>
+                      <strong className="mt-2 block text-sm text-white">{source.label}</strong>
+                      {source.note ? (
+                        <span className="mt-2 block text-sm leading-6 text-[rgba(150,163,188,0.82)]">
+                          {source.note}
+                        </span>
+                      ) : null}
+                    </a>
+                  ))}
+                  {event.evidence.map((item) => (
+                    <article key={item.id} className="truthclaw-dossier-card">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div>
-                          <p className="text-[0.65rem] uppercase tracking-[0.22em] text-[rgba(141,159,186,0.78)]">
-                            {item.kind}
-                          </p>
-                          <h4 className="mt-2 text-base font-semibold text-white">{item.label}</h4>
+                          <span className="truthclaw-info-label">{item.kind}</span>
+                          <h4 className="mt-2 text-sm font-semibold text-white">{item.label}</h4>
                         </div>
                         {item.value ? (
-                          <span className="rounded-[0.25rem] border border-[rgba(255,255,255,0.07)] bg-[rgba(2,7,19,0.94)] px-2.5 py-1 text-xs font-semibold text-[rgba(217,225,241,0.84)]">
+                          <span className="text-sm font-semibold text-[rgba(217,225,241,0.84)]">
                             {item.value}
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-3 text-sm leading-6 text-[rgba(217,225,241,0.84)]">{item.summary}</p>
-                      {item.detail ? (
-                        <p className="mt-2 text-sm leading-6 text-[rgba(141,159,186,0.78)]">{item.detail}</p>
-                      ) : null}
-                      {item.href ? (
-                        <a
-                          href={item.href}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-3 inline-flex text-xs font-medium text-[rgba(217,225,241,0.84)] underline decoration-white/18 underline-offset-4 hover:text-white"
-                        >
-                          Open evidence source
-                        </a>
-                      ) : null}
-                    </section>
-                  ))
-                ) : (
-                  <div className="rounded-[0.35rem] border border-dashed border-[rgba(132,151,185,0.18)] bg-[rgba(4,10,21,0.88)] p-4 text-sm text-[rgba(217,225,241,0.84)]">
-                    Evidence cards will appear here when TruthClaw locks an investigation packet.
-                  </div>
-                )}
+                      <p className="mt-2 text-sm leading-6 text-[rgba(150,163,188,0.82)]">
+                        {item.summary}
+                      </p>
+                    </article>
+                  ))}
+                </div>
               </div>
-            </div>
-
-            <div className="space-y-3">
-              <div>
-                <p className="text-[0.65rem] uppercase tracking-[0.24em] text-[rgba(141,159,186,0.78)]">
-                  Event timeline
-                </p>
-                <h3 className="mt-2 font-display text-xl text-white">Latest updates</h3>
-              </div>
-              <div className="space-y-2.5">
-                {event.updates.length > 0 ? (
-                  event.updates.map((update) => (
-                    <section
-                      key={update.id}
-                      className="rounded-[0.35rem] border border-[rgba(132,151,185,0.12)] bg-[rgba(5,12,23,0.96)] p-4"
-                    >
-                      <div className="flex items-center justify-between gap-4">
-                        <h4 className="text-sm font-semibold text-white">{update.title}</h4>
-                        <span className="text-[0.65rem] uppercase tracking-[0.18em] text-[rgba(141,159,186,0.78)]">
-                          {update.ts}
-                        </span>
-                      </div>
-                      <p className="mt-2 text-sm leading-6 text-[rgba(150,163,188,0.82)]">{update.detail}</p>
-                    </section>
-                  ))
-                ) : (
-                  <div className="rounded-[0.35rem] border border-dashed border-[rgba(132,151,185,0.18)] bg-[rgba(4,10,21,0.88)] p-4 text-sm text-[rgba(217,225,241,0.84)]">
-                    No timeline updates are attached to this event yet.
-                  </div>
-                )}
-              </div>
-            </div>
+            </section>
           </section>
         </div>
       </article>

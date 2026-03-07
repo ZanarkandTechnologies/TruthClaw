@@ -29,6 +29,16 @@ export type WatchStatus = "watching" | "needs_review" | "verified";
 
 export type EvidenceKind = "image" | "metric" | "report";
 
+export type TruthclawVerdict = "truthful" | "partly_truthful" | "misleading" | "unverified";
+
+export type MetricTone = "positive" | "warning" | "neutral";
+
+export type TimelineMomentKind = "claim" | "imagery" | "verdict" | "publish" | "heartbeat";
+
+export type SourceKind = "pledge" | "official_claim" | "analysis" | "satellite";
+
+export type SessionStatus = "completed" | "running" | "queued" | "review_needed";
+
 export interface BoundingBoxAoi {
   type: "bbox";
   bbox: [west: number, south: number, east: number, north: number];
@@ -69,6 +79,78 @@ export interface WatchUpdate {
   detail: string;
 }
 
+export interface WatchPledge {
+  title: string;
+  summary: string;
+  targetYear?: string;
+}
+
+export interface WatchVerdict {
+  verdict: TruthclawVerdict;
+  title: string;
+  summary: string;
+  rationale: string;
+  confidenceNote?: string;
+  limitations?: string[];
+}
+
+export interface WatchMetricChip {
+  id: string;
+  label: string;
+  value: string;
+  detail?: string;
+  tone: MetricTone;
+}
+
+export interface WatchFactCheckCard {
+  id: string;
+  title: string;
+  claim: string;
+  verdict: TruthclawVerdict;
+  evidenceSummary: string;
+  implication?: string;
+}
+
+export interface WatchTimelineMoment {
+  id: string;
+  ts: string;
+  title: string;
+  detail: string;
+  kind: TimelineMomentKind;
+}
+
+export interface WatchImageComparison {
+  id: string;
+  label: string;
+  beforeDate: string;
+  afterDate: string;
+  beforeImage: string;
+  afterImage: string;
+  diffImage?: string;
+  reportImage?: string;
+  caption: string;
+  finding: string;
+  metricLabel?: string;
+  metricValue?: string;
+}
+
+export interface WatchSourceLink {
+  id: string;
+  label: string;
+  url: string;
+  kind: SourceKind;
+  note?: string;
+}
+
+export interface OpenClawSessionEntry {
+  id: string;
+  ts: string;
+  action: string;
+  result: string;
+  status: SessionStatus;
+  nextAction?: string;
+}
+
 export interface WatchEvent {
   projectId: string;
   country: string;
@@ -88,5 +170,16 @@ export interface WatchEvent {
   observations: WatchObservationGroup[];
   evidence: WatchEvidenceItem[];
   updates: WatchUpdate[];
+  pledge?: WatchPledge;
+  officialClaim?: string;
+  truthclawVerdict?: WatchVerdict;
+  heroNarrative?: string[];
+  keyMetrics?: WatchMetricChip[];
+  factCheckCards?: WatchFactCheckCard[];
+  timelineMoments?: WatchTimelineMoment[];
+  imageComparisons?: WatchImageComparison[];
+  sources?: WatchSourceLink[];
+  openClawSessions?: OpenClawSessionEntry[];
+  lastHeartbeatAt?: string;
   notes: string[];
 }

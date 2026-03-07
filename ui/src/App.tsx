@@ -5,8 +5,8 @@
  *
  * KEY CONCEPTS:
  * - The globe is the primary navigation surface.
- * - Seeded watchlist records drive pins, summary cards, and modal content.
- * - The first slice is frontend-first and backend-optional.
+ * - Seeded watchlist records provide the demo fallback when Convex has no data yet.
+ * - Convex-backed records override seed records when the agent persists live projects.
  *
  * USAGE:
  * - Load the app and rotate the globe.
@@ -14,13 +14,18 @@
  *
  * MEMORY REFERENCES:
  * - MEM-0141
+ * - MEM-0144
+ * - MEM-0146
  */
 
 import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { useQuery } from "convex/react";
 
+import { api } from "../convex/_generated/api";
 import { EventEvidenceModal } from "./components/EventEvidenceModal";
 import { EvidenceGlobe } from "./components/EvidenceGlobe";
 import { watchlistSeed } from "./data/watchlistSeed";
+import { mergeWatchEvents, type PersistedWatchEvent } from "./lib/watchEvents";
 import type { WatchEvent } from "./types/watchlist";
 
 function getStatusCount(events: WatchEvent[], status: WatchEvent["status"]): number {
@@ -43,19 +48,32 @@ function getActiveEvent(
   return events.find((event) => event.projectId === activeEventId) ?? fallback;
 }
 
-export default function App(): ReactElement {
-  const primaryEvent = useMemo(() => getPrimaryEvent(watchlistSeed), []);
+function getSessionCount(event: WatchEvent | null): number {
+  return event?.openClawSessions?.length ?? 0;
+}
+
+interface TruthClawAppShellProps {
+  persistedEvents?: PersistedWatchEvent[];
+}
+
+export function TruthClawAppShell({
+  persistedEvents = [],
+}: TruthClawAppShellProps): ReactElement {
   const [activeEventId, setActiveEventId] = useState<string | null>(null);
   const [modalEventId, setModalEventId] = useState<string | null>(null);
 
+  const events = useMemo(() => mergeWatchEvents(watchlistSeed, persistedEvents), [persistedEvents]);
+
+  const primaryEvent = useMemo(() => getPrimaryEvent(events), [events]);
+
   const activeEvent = useMemo(
-    () => getActiveEvent(watchlistSeed, activeEventId, primaryEvent),
-    [activeEventId, primaryEvent],
+    () => getActiveEvent(events, activeEventId, primaryEvent),
+    [activeEventId, events, primaryEvent],
   );
 
   const modalEvent = useMemo(
-    () => watchlistSeed.find((event) => event.projectId === modalEventId) ?? null,
-    [modalEventId],
+    () => events.find((event) => event.projectId === modalEventId) ?? null,
+    [events, modalEventId],
   );
 
   useEffect(() => {
@@ -80,7 +98,7 @@ export default function App(): ReactElement {
 
         <div className="absolute inset-0 h-screen">
           <EvidenceGlobe
-            events={watchlistSeed}
+            events={events}
             selectedEventId={activeEvent?.projectId ?? null}
             onSelectEvent={handleOpenEvent}
           />
@@ -110,7 +128,7 @@ export default function App(): ReactElement {
                 <div className="flex items-center justify-between gap-3">
                   <p className="truthclaw-kicker">Intel feed</p>
                   <p className="text-[0.62rem] uppercase tracking-[0.28em] text-slate-500">
-                    {watchlistSeed.length} watches live
+                    {events.length} watches live
                   </p>
                 </div>
                 <div className="mt-3 truthclaw-target-bar">
@@ -124,25 +142,25 @@ export default function App(): ReactElement {
               <aside className="truthclaw-panel truthclaw-panel-tight hidden min-w-[14rem] gap-2 md:grid">
                 <div className="truthclaw-stat">
                   <span className="truthclaw-stat-label">Tracked events</span>
-                  <strong className="truthclaw-stat-value">{watchlistSeed.length}</strong>
+                  <strong className="truthclaw-stat-value">{events.length}</strong>
                 </div>
                 <div className="truthclaw-stat">
                   <span className="truthclaw-stat-label">Verified lanes</span>
                   <strong className="truthclaw-stat-value">
-                    {getStatusCount(watchlistSeed, "verified")}
+                    {getStatusCount(events, "verified")}
                   </strong>
                 </div>
                 <div className="truthclaw-stat">
                   <span className="truthclaw-stat-label">Need review</span>
                   <strong className="truthclaw-stat-value">
-                    {getStatusCount(watchlistSeed, "needs_review")}
+                    {getStatusCount(events, "needs_review")}
                   </strong>
                 </div>
               </aside>
             </div>
           </header>
 
-          <aside className="pointer-events-auto absolute right-4 top-24 z-20 hidden w-[16rem] xl:block">
+          <aside className="pointer-events-auto absolute right-4 top-24 z-20 hidden w-[16rem] lg:block">
             {activeEvent ? (
               <section className="truthclaw-panel truthclaw-brief-panel">
                 <div className="flex items-start justify-between gap-3">
@@ -154,12 +172,14 @@ export default function App(): ReactElement {
                 </div>
                 <p className="mt-4 text-sm leading-6 text-slate-300">{activeEvent.title}</p>
                 <div className="mt-4 space-y-2">
-                  {activeEvent.observations.slice(0, 2).map((group) => (
-                    <div key={group.id} className="truthclaw-brief-row">
-                      <span className="truthclaw-brief-bullet" />
-                      <p className="text-xs leading-5 text-slate-300">{group.summary}</p>
-                    </div>
-                  ))}
+                  {(activeEvent.heroNarrative ?? activeEvent.observations.map((group) => group.summary))
+                    .slice(0, 2)
+                    .map((summary, index) => (
+                      <div key={`${activeEvent.projectId}-brief-${index}`} className="truthclaw-brief-row">
+                        <span className="truthclaw-brief-bullet" />
+                        <p className="text-xs leading-5 text-slate-300">{summary}</p>
+                      </div>
+                    ))}
                 </div>
                 <button
                   type="button"
@@ -168,6 +188,57 @@ export default function App(): ReactElement {
                 >
                   Open event brief
                 </button>
+              </section>
+            ) : null}
+          </aside>
+
+          <aside className="pointer-events-auto absolute left-4 top-[19rem] z-20 hidden w-[17rem] md:block">
+            {activeEvent ? (
+              <section className="truthclaw-panel truthclaw-panel-tight">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="truthclaw-kicker">OpenClaw heartbeat</p>
+                    <h3 className="mt-2 font-display text-lg text-white">Session log</h3>
+                  </div>
+                  <span className="truthclaw-chip truthclaw-chip-live">online</span>
+                </div>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <div className="truthclaw-stat">
+                    <span className="truthclaw-stat-label">Last active</span>
+                    <strong className="text-sm text-white">
+                      {activeEvent.lastHeartbeatAt ?? "Awaiting sync"}
+                    </strong>
+                  </div>
+                  <div className="truthclaw-stat">
+                    <span className="truthclaw-stat-label">Sessions</span>
+                    <strong className="truthclaw-stat-value">{getSessionCount(activeEvent)}</strong>
+                  </div>
+                </div>
+                <div className="mt-3 space-y-2">
+                  {activeEvent.openClawSessions?.slice(0, 4).map((session) => (
+                    <article key={session.id} className="truthclaw-session-row">
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <p className="text-[0.62rem] uppercase tracking-[0.22em] text-[rgba(141,159,186,0.78)]">
+                            {session.ts}
+                          </p>
+                          <h4 className="mt-1 text-sm font-semibold text-white">{session.action}</h4>
+                        </div>
+                        <span className={`truthclaw-session-status truthclaw-session-status-${session.status}`}>
+                          {session.status.replace("_", " ")}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-xs leading-5 text-[rgba(217,225,241,0.84)]">
+                        {session.result}
+                      </p>
+                      {session.nextAction ? (
+                        <p className="mt-1 text-[0.62rem] uppercase tracking-[0.18em] text-[rgba(141,159,186,0.78)]">
+                          next: {session.nextAction}
+                        </p>
+                      ) : null}
+                    </article>
+                  ))}
+                </div>
               </section>
             ) : null}
           </aside>
@@ -184,7 +255,7 @@ export default function App(): ReactElement {
               </div>
 
               <div className="mt-3 flex snap-x gap-2 overflow-x-auto pb-1">
-                {watchlistSeed.map((event) => (
+                {events.map((event) => (
                   <button
                     key={event.projectId}
                     type="button"
@@ -207,7 +278,15 @@ export default function App(): ReactElement {
         </div>
       </main>
 
-      <EventEvidenceModal event={modalEvent} onClose={() => setModalEventId(null)} />
+      <EventEvidenceModal
+        event={modalEvent}
+        onClose={() => setModalEventId(null)}
+      />
     </div>
   );
+}
+
+export default function App(): ReactElement {
+  const persistedEvents = useQuery(api.projects.listProjects, {});
+  return <TruthClawAppShell persistedEvents={persistedEvents ?? []} />;
 }
