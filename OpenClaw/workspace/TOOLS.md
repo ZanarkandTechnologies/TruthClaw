@@ -4,6 +4,7 @@
 
 - `skills/world-monitor-context/`
 - `skills/earth-watch/`
+- `skills/truthclaw-backend-api/`
 
 ## Required No-Key Context Skills For Full Validation
 
@@ -65,6 +66,24 @@ python3 skills/earth-watch/scripts/eo_tool.py compare \
   --after-start 2025-01-01 \
   --after-end 2025-03-31 \
   --out-dir tmp/earth-watch/saudi-line-progress
+```
+
+### Append A Persisted Project Update
+
+```bash
+export TRUTHCLAW_API_BASE="${TRUTHCLAW_CONVEX_SITE_URL:-$CONVEX_SITE_URL}"
+export TRUTHCLAW_API_HEADER="x-truthclaw-key: ${TRUTHCLAW_API_KEY}"
+
+curl -s -X POST "${TRUTHCLAW_API_BASE}/api/projects/append-update" \
+  -H "${TRUTHCLAW_API_HEADER}" \
+  -H "content-type: application/json" \
+  -d '{
+    "projectId": "saudi-line-progress",
+    "update": {
+      "title": "Heartbeat completed",
+      "detail": "The agent persisted the latest EO-backed status summary."
+    }
+  }'
 ```
 
 ## Workspace Reminder

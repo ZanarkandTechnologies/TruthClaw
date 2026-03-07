@@ -13,6 +13,7 @@ Mission: track a seeded watchlist of public sustainability or infrastructure cla
    - optional helper skills for geocoding, weather, and OSM context when needed
 2. Report heartbeat wake.
 3. Read the watchlist and identify one project that is due for a refresh.
+4. If the project is missing from the dashboard backend, use `skills/truthclaw-backend-api/` to persist it before publishing downstream updates.
 
 ## Step 1: Fetch Context
 
@@ -70,6 +71,8 @@ After reading the EO JSON output:
 - choose `dashboard_only` when context is weak or the imagery is low quality
 - choose `draft_x_post` when the result is timely and legible
 - choose `make_video` when the before/after artifacts are visually strong
+
+Persist the updated project state, timeline entry, and EO artifacts through `skills/truthclaw-backend-api/` before attempting Telegram or other downstream publishing.
 
 ## Guardrails
 

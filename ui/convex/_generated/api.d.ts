@@ -8,7 +8,11 @@
  * @module
  */
 
-import type * as myFunctions from "../myFunctions.js";
+import type * as contracts from "../contracts.js";
+import type * as http from "../http.js";
+import type * as projects from "../projects.js";
+import type * as telegram from "../telegram.js";
+import type * as telegram_message from "../telegram_message.js";
 
 import type {
   ApiFromModules,
@@ -17,7 +21,11 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  myFunctions: typeof myFunctions;
+  contracts: typeof contracts;
+  http: typeof http;
+  projects: typeof projects;
+  telegram: typeof telegram;
+  telegram_message: typeof telegram_message;
 }>;
 
 /**
