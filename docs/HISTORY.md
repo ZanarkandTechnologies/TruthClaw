@@ -1,5 +1,8 @@
 # TruthClaw History
 
+2026-03-07 09:50 Z | feature | MEM-0146 | ui, hackathon, eo, demo | Rebuilt the globe drill-down into a seeded investigation dossier with verdict cards, five-image EO timelines per country, real generated before/after imagery wired into the frontend, and a visible OpenClaw session log for hackathon judging.
+2026-03-06 18:15 Z | bugfix | MEM-0145 | security, convex, http | Hardened the new Convex write routes with a shared-secret header check and deterministic invalid-JSON handling so OpenClaw persistence calls fail safely and predictably.
+2026-03-06 18:00 Z | feature | MEM-0144 | convex, dashboard, http, telegram, openclaw | Replaced the scaffold Convex backend with tracked project, update, and artifact records; added agent-facing HTTP routes, a Telegram publish action, Convex-backed globe wiring, and an OpenClaw backend API skill for persistence.
 2026-03-06 12:00 Z | refactor | - | pitch, demo, judges | Polished README and demo docs for judge-facing clarity: one-liner, demo highlights table with video links, track alignment table, and pitch-deck framing in demo-content-pack and demo-run-output.
 2026-03-06 00:00 Z | feature | MEM-0142 | openclaw, templates, world-monitor, context | Added a repo-owned `OpenClaw/` template bundle, introduced the API-first `world-monitor-context` skill and CLI, and updated the TruthClaw docs/runbooks to split context fetching from EO proof.
 2026-03-06 00:00 Z | feature | MEM-0143 | helper-skills, nominatim, open-meteo, overpass | Added direct no-key helper skills for geocoding, weather context, and OSM AOI structure so the agent can enrich watchlists without relying on World Monitor for every external source.

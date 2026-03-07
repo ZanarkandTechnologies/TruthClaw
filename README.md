@@ -2,7 +2,7 @@
 
 **Public promises go in. Satellite-backed proof comes out.**
 
-TruthClaw is an autonomous Earth Intelligence agent that fact-checks sustainability and infrastructure claims using real Sentinel-2 imagery. One OpenClaw agent watches a watchlist, fetches context from World Monitor and no-key APIs, runs deterministic EO analysis, and publishes evidence—without hand-holding.
+TruthClaw is an autonomous Earth Intelligence agent that fact-checks sustainability and infrastructure claims using real Sentinel-2 imagery. One OpenClaw agent watches a watchlist, fetches context from World Monitor and no-key APIs, runs deterministic EO analysis, persists results into a Convex-backed dashboard, and publishes evidence—without hand-holding.
 
 ## One-Liner for Judges
 
@@ -20,7 +20,7 @@ See `docs/demo-run-output.md` for commands, JSON outputs, and mock X posts.
 - **Watch real-world data streams** → World Monitor API + Nominatim, Open-Meteo, Overpass
 - **Navigate to satellite imagery automatically** → EO tool + Planetary Computer Sentinel-2
 - **Analyze with tools it builds or adapts** → Deterministic NDVI/NDWI/construction modes
-- **Deliver actionable intelligence** → X drafts, video briefs, dashboard updates
+- **Deliver actionable intelligence** → dashboard updates, Telegram delivery, X drafts, video briefs
 - **Autonomous (no hand-holding)** → Heartbeat-driven loop, agent owns decisions
 - **Learn / discover what works** → Watchlist memory, context-triggered refresh
 
@@ -33,7 +33,8 @@ A single OpenClaw agent:
 - fetches helper context from no-key geocoding, weather, and OSM APIs
 - fetches real Sentinel-2 imagery via Microsoft Planetary Computer
 - compares before/after conditions with deterministic EO analysis
-- generates evidence briefs, X drafts, and video briefs
+- persists tracked projects, updates, and artifacts into Convex
+- generates evidence briefs, Telegram updates, X drafts, and video briefs
 
 ## Why This Exists
 
@@ -56,7 +57,8 @@ The system is intentionally narrow: one agent, one watchlist, one EO tool, one p
 3. Calls World Monitor context CLI for that item.
 4. Calls EO tool with `mode`, `bbox`, `before/after` windows, `out-dir`.
 5. EO tool returns images, metrics, quality, artifact paths.
-6. Agent decides: update dashboard, draft X post, or generate video brief.
+6. Agent persists the project update and EO artifacts through the TruthClaw backend API.
+7. Agent decides: dashboard only, publish to Telegram, draft X post, or generate video brief.
 
 Architecture sketch:
 
@@ -73,6 +75,7 @@ Architecture sketch:
 - `OpenClaw/workspace/skills/nominatim-geocoder/`: no-key geocoding helper
 - `OpenClaw/workspace/skills/open-meteo-context/`: no-key weather helper
 - `OpenClaw/workspace/skills/overpass-osm-context/`: no-key OSM structure helper
+- `OpenClaw/workspace/skills/truthclaw-backend-api/`: Convex HTTP API contract for dashboard persistence
 - `ui/`: frontend and Convex app
 
 ## OpenClaw Templates
@@ -143,6 +146,21 @@ These are useful when the agent needs:
 - place name -> coordinates
 - weather context around a flood, fire, or drought story
 - roads, buildings, or land-use context around the AOI
+
+## TruthClaw Backend API Skill
+
+TruthClaw now includes a dedicated OpenClaw skill for persisting dashboard state through the Convex HTTP router.
+
+The backend skill lives at:
+
+- `OpenClaw/workspace/skills/truthclaw-backend-api/SKILL.md`
+
+Its job is to:
+
+- create or upsert tracked projects
+- append project timeline updates
+- register EO artifacts
+- trigger Telegram publishing after persistence
 
 ## Quickstart
 
@@ -219,6 +237,41 @@ npm install
 npm run dev
 ```
 
+### Persist a project into the dashboard
+
+```bash
+export TRUTHCLAW_API_BASE="${TRUTHCLAW_CONVEX_SITE_URL:-$CONVEX_SITE_URL}"
+export TRUTHCLAW_API_HEADER="x-truthclaw-key: ${TRUTHCLAW_API_KEY}"
+
+curl -s -X POST "${TRUTHCLAW_API_BASE}/api/projects/create" \
+  -H "${TRUTHCLAW_API_HEADER}" \
+  -H "content-type: application/json" \
+  -d '{
+    "project": {
+      "projectId": "saudi-line-progress",
+      "country": "Saudi Arabia",
+      "sdg": "SDG9",
+      "title": "Is The Line actually progressing?",
+      "claimText": "Public milestone updates suggest visible construction progress continues around The Line corridor.",
+      "analysisMode": "construction_change",
+      "visibilityType": "construction",
+      "coordinates": { "lat": 28.1, "lng": 35.2 },
+      "aoi": {
+        "type": "bbox",
+        "bbox": [34.9, 27.8, 35.5, 28.4],
+        "label": "Infrastructure watch corridor near The Line"
+      },
+      "beforeWindow": { "start": "2024-10-01", "end": "2024-12-31" },
+      "afterWindow": { "start": "2025-05-01", "end": "2025-06-30" },
+      "publishChannels": ["dashboard", "telegram", "x", "video"],
+      "status": "needs_review",
+      "confidence": "medium",
+      "observations": [],
+      "notes": ["Example project created from the README."]
+    }
+  }'
+```
+
 ## What Has Been Proven
 
 The EO tool has already been exercised with real Sentinel-2 runs that generated:
@@ -237,10 +290,12 @@ Validated live modes:
 ## Source Of Truth
 
 - Agent/watchlist memory lives outside the EO tool
+- Convex is the system of record for tracked dashboard projects, updates, and artifacts
 - EO artifacts live under the caller-supplied `out-dir`
 - `World Monitor` context is fetched through the local context CLI, not by scraping the UI
 - direct helper skills fill the gaps where `World Monitor` does not expose the right public endpoint
 - Publish decisions are made by the OpenClaw agent, not the EO script
+- Telegram is the first external publish channel
 
 ## Next Steps
 

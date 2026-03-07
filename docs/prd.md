@@ -13,8 +13,9 @@ The first hackathon slice focuses on:
 - a single OpenClaw agent
 - a small watchlist of tracked claims
 - an API-first World Monitor context fetcher
+- a Convex-backed tracked project registry and dashboard API
 - a stateless EO tool that fetches and compares Sentinel-2 imagery
-- publish-ready outputs for dashboard, X, and video workflows
+- publish-ready outputs for dashboard, Telegram, X, and video workflows
 
 ## Job To Be Done
 
@@ -40,6 +41,7 @@ TruthClaw combines:
 - OpenClaw heartbeat-driven orchestration
 - an API-first World Monitor context layer
 - direct no-key helper skills for geocoding, weather, and OSM context
+- a Convex-backed dashboard state layer
 - a deterministic Earth observation tool
 - lightweight watchlist memory
 - publish-ready reporting outputs
@@ -54,6 +56,7 @@ flowchart LR
     Watchlist[WatchlistMemory]
     Context[WorldMonitorContextCLI]
     Agent[OpenClawAgent]
+    Backend[ConvexHttpAndQueries]
     EO[EarthObservationTool]
     Artifacts[ImageArtifactsAndMetrics]
     Publish[PublishWorkflows]
@@ -62,10 +65,11 @@ flowchart LR
     Watchlist --> Agent
     Context --> Agent
     Agent --> EO
+    Agent --> Backend
     EO --> Artifacts
     Artifacts --> Agent
+    Backend --> UI
     Agent --> Publish
-    Agent --> UI
 ```
 
 ## Core Behaviors
@@ -84,6 +88,7 @@ flowchart LR
   - metrics
   - quality/confidence
   - artifact paths
+- The agent persists project state, timeline updates, and artifacts through the Convex HTTP API.
 - The agent drafts verdicts and downstream publish actions.
 
 ## Why The EO Tool Is Stateless
@@ -150,6 +155,7 @@ Repo-owned OpenClaw templates now live under:
 - `OpenClaw/workspace/AGENTS.md`
 - `OpenClaw/workspace/TOOLS.md`
 - `OpenClaw/workspace/watchlist.md`
+- `OpenClaw/workspace/skills/truthclaw-backend-api/`
 
 These are copy-ready templates for `~/.openclaw/workspace-<agentId>/`.
 The active runtime is still outside the repo.
@@ -220,6 +226,8 @@ Even though the EO tool is stateless, it currently wraps Planetary Computer acce
 
 - World Monitor context JSON
 - dashboard brief
+- dashboard state persisted in Convex
+- Telegram brief
 - X draft
 - video brief
 - operator summary
@@ -232,8 +240,10 @@ In scope now:
 - seeded watchlist memory
 - API-first World Monitor context fetching
 - no-key helper skills for geocoding, weather, and OSM structure
+- Convex-backed tracked projects, updates, and artifact metadata
+- agent-facing HTTP ingress for project persistence
 - deterministic Sentinel-2 comparison workflow
-- dashboard/X/video handoff outputs
+- dashboard/Telegram/X/video handoff outputs
 
 Out of scope now:
 
@@ -260,6 +270,8 @@ Do not scrape the dashboard UI when the API can provide the same context.
 - The EO tool generates real before/after imagery and report figures.
 - The context CLI returns machine-readable JSON even when some upstream feeds are auth-restricted.
 - The single-agent heartbeat can read one watchlist item and run the tool.
+- The agent can persist a tracked project update that appears in the dashboard without editing seed files.
+- Telegram can publish a concise project brief for persisted records.
 - The agent can draft a concise evidence brief from structured EO outputs.
 - At least one demo story is end-to-end believable and visually strong.
 
@@ -274,7 +286,7 @@ Do not scrape the dashboard UI when the API can provide the same context.
 
 ## Recommended Next Slice
 
-1. Copy the repo-owned OpenClaw templates into one live agent workspace.
-2. Wire the heartbeat to read one item and call the context CLI before EO.
+1. Seed the Convex project registry with the highest-value demo lanes.
+2. Teach the active agent workspace to persist updates through `skills/truthclaw-backend-api/`.
 3. Add a stronger X publishing stub.
 4. Add a video-generation handoff using existing artifact paths.

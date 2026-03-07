@@ -1,40 +1,31 @@
-# Welcome to your Convex + React (Vite) app
+# TruthClaw UI
 
-This is a [Convex](https://convex.dev/) project created with [`npm create convex`](https://www.npmjs.com/package/create-convex).
+## Purpose
 
-After the initial setup (<2 minutes) you'll have a working full-stack app using:
+Render the TruthClaw evidence globe from Convex-backed tracked projects while preserving seeded demo records as fallback when the backend is still empty.
 
-- Convex as your backend (database, server logic)
-- [React](https://react.dev/) as your frontend (web page interactivity)
-- [Vite](https://vitest.dev/) for optimized web hosting
-- [Tailwind](https://tailwindcss.com/) for building great looking accessible UI
+## Public Entrypoints
 
-## Get started
+- `src/App.tsx` - globe shell, Convex query wiring, modal state
+- `src/components/EvidenceGlobe.tsx` - 3D globe interaction surface
+- `src/components/EventEvidenceModal.tsx` - project detail modal
+- `convex/projects.ts` - project, update, and artifact queries/mutations
+- `convex/http.ts` - agent-facing HTTP API
 
-If you just cloned this codebase and didn't use `npm create convex`, run:
+## Minimal Example
 
-```
+```bash
+cd ui
 npm install
 npm run dev
 ```
 
-If you're reading this README on GitHub and want to use this template, run:
+The frontend reads `VITE_CONVEX_URL` from `.env.local` and connects through `ConvexProvider`.
 
+## How To Test
+
+```bash
+npm run test:once
+npm run lint
+npm run build
 ```
-npm create convex@latest -- -t react-vite
-```
-
-## Learn more
-
-To learn more about developing your project with Convex, check out:
-
-- The [Tour of Convex](https://docs.convex.dev/get-started) for a thorough introduction to Convex principles.
-- The rest of [Convex docs](https://docs.convex.dev/) to learn about all Convex features.
-- [Stack](https://stack.convex.dev/) for in-depth articles on advanced topics.
-
-## Join the community
-
-Join thousands of developers building full-stack apps with Convex:
-
-- Join the [Convex Discord community](https://convex.dev/community) to get help in real-time.
-- Follow [Convex on GitHub](https://github.com/get-convex/), star and contribute to the open-source implementation of Convex.
